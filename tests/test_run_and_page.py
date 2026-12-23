@@ -1087,6 +1087,23 @@ def _msckf(features, window, how, fmt="f64", p50=2.0):
     return _powered(r, 10.0 * features)
 
 
+def test_the_main_formats_precede_the_half_formats_on_each_page(tmp_path):
+    for fmt in ("bf16", "f16", "f32", "f64"):
+        for features in (25, 50, 100):
+            _write(tmp_path, "intel_core_i7_12700k", "s1", _msckf(features, 10, "qr", fmt))
+    results = results_page.load(str(tmp_path))
+    cls, = results_page.classes(results)
+    pages = results_page.render_class(cls, results)
+    formats = ["f32", "f64", "bf16", "f16"]
+    headings = [line[4:] for line in pages["README.md"].splitlines() if line.startswith("### ")]
+    assert headings == formats * 2  # the features and window slices
+    for page in ("latency.md", "energy.md"):
+        # Read the chart titles: the introduction can mention f32 before any chart.
+        for params in ("features = 100, window = 10", "window = 10"):
+            pattern = r'aria-label="msckf, qr, %s, (\w+)[:"]' % params
+            assert re.findall(pattern, pages[page]) == formats, (page, params)
+
+
 def test_a_workload_with_two_size_parameters_is_drawn_in_slices_one_per_sweep(tmp_path):
     for how in ("qr", "schur"):
         for L in (25, 50, 100, 200, 800):

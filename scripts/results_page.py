@@ -448,11 +448,16 @@ def _scoped(r):
     return "%s (%s)" % (m, scope) if scope else m
 
 
+def _format_order(fmt):
+    """Lead with f32 and f64. Keep the other formats in their alphabetical order."""
+    return ({"f32": 0, "f64": 1}.get(fmt, 2), fmt)
+
+
 def render_bars(workload, params, rows):
     """One bar chart per number format for one parameter set."""
     lines = []
     newest = _newest(rows)
-    for fmt in sorted({r["variant"] for r in newest}):
+    for fmt in sorted({r["variant"] for r in newest}, key=_format_order):
         bars = []
         for r in newest:
             if r["variant"] != fmt:
@@ -654,7 +659,7 @@ def render_xue_summary(workload, groups):
         return ["No result records its utilization yet: the XUE analysis needs a session "
                 "run with the utilization recorded (embodied-ai-schemas 0.45.0).", ""]
     lines = []
-    for fmt in sorted(set(sweeps) | {r["variant"] for _, r in rows}):
+    for fmt in sorted(set(sweeps) | {r["variant"] for _, r in rows}, key=_format_order):
         lines.append("### %s\n" % fmt)
         lines += sweeps.get(fmt, [])
         table = []
@@ -769,7 +774,7 @@ def render_xue_sweeps(workload, groups):
                 best[k] = r
     order = list(CPU_KINDS)
     out = {}
-    for fmt in sorted({k[0] for k in best}):
+    for fmt in sorted({k[0] for k in best}, key=_format_order):
         lines = out.setdefault(fmt, [])
         cpu, gpu, kinds = defaultdict(list), defaultdict(list), {}
         for (f, hw, backend, config, space, xv), r in sorted(best.items()):
@@ -876,7 +881,7 @@ def render_sweeps(workload, groups):
             best[k] = r
     budget = BUDGETS.get(_base(workload))
     lines = []
-    for fmt in sorted({k[0] for k in best}):
+    for fmt in sorted({k[0] for k in best}, key=_format_order):
         mine = {k: r for k, r in best.items() if k[0] == fmt}
         cpu = defaultdict(lambda: defaultdict(list))   # hw -> build -> points
         kinds = {}                                     # build -> kind
@@ -931,7 +936,7 @@ def _energy_bars(workload, groups):
     # The newest run of each configuration, as in the summary's table; then only the
     # ones a log axis can draw. An older reading never stands in for a newer run's.
     newest = [r for r in _newest(rows) if _charted(r)]
-    for fmt in sorted({r["variant"] for r in newest}):
+    for fmt in sorted({r["variant"] for r in newest}, key=_format_order):
         bars = []
         for r in newest:
             if r["variant"] != fmt:
@@ -990,7 +995,7 @@ def _energy_sweeps(workload, groups):
     note = "energy per update above idle, mJ, against %s (log scales)" % key
     order = list(CPU_KINDS)
     lines = []
-    for fmt in sorted({k[0] for k in best}):
+    for fmt in sorted({k[0] for k in best}, key=_format_order):
         if len({k[5] for k in best if k[0] == fmt}) < 3:
             continue
         cpu = defaultdict(lambda: defaultdict(list))
